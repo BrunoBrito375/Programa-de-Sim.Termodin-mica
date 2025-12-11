@@ -1,0 +1,133 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from CoolProp.CoolProp import PropsSI
+
+# ============================
+# DADOS DO PROBLEMA
+# ============================
+P1 = 8e3          # Pa
+P2 = 8e6          # Pa
+T3 = 480 + 273.15 # K
+eta_b = 0.70
+eta_t = 0.85
+
+fluid = 'Water'
+
+# ============================
+# ESTADO 1 – líquido saturado
+# ============================
+T1 = PropsSI('T', 'P', P1, 'Q', 0, fluid)
+s1 = PropsSI('S', 'P', P1, 'Q', 0, fluid)
+h1 = PropsSI('H', 'P', P1, 'Q', 0, fluid)
+
+# ============================
+# ESTADO 2s – bomba isentrópica
+# ============================
+s2s = s1
+h2s = PropsSI('H', 'P', P2, 'S', s2s, fluid)
+
+# ============================
+# ESTADO 2 – bomba real
+# ============================
+h2 = h1 + (h2s - h1)/eta_b
+T2 = PropsSI('T', 'P', P2, 'H', h2, fluid)
+s2 = PropsSI('S', 'P', P2, 'H', h2, fluid)
+
+# ============================
+# ESTADO 3 – superaquecido
+# ============================
+s3 = PropsSI('S', 'P', P2, 'T', T3, fluid)
+h3 = PropsSI('H', 'P', P2, 'T', T3, fluid)
+
+# ============================
+# ESTADO 4s – turbina isentrópica
+# ============================
+s4s = s3
+h4s = PropsSI('H', 'P', P1, 'S', s4s, fluid)
+T4s = PropsSI('T', 'P', P1, 'S', s4s, fluid)
+
+# ============================
+# ESTADO 4 – turbina real
+# ============================
+h4 = h3 - eta_t*(h3 - h4s)
+T4 = PropsSI('T', 'P', P1, 'H', h4, fluid)
+s4 = PropsSI('S', 'P', P1, 'H', h4, fluid)
+
+# ============================
+# DOMO DE SATURAÇÃO
+# ============================
+T_sat = np.linspace(PropsSI('Ttriple', fluid), PropsSI('Tcrit', fluid), 400)
+sL = PropsSI('S', 'T', T_sat, 'Q', 0, fluid)
+sV = PropsSI('S', 'T', T_sat, 'Q', 1, fluid)
+
+# ============================
+# PLOT DO DIAGRAMA T–s
+# ============================
+plt.figure(figsize=(10,6))
+
+# domo
+plt.plot(sL, T_sat, 'k', linewidth=2)
+plt.plot(sV, T_sat, 'k', linewidth=2)
+
+# ciclo
+plt.plot([s1, s2, s3, s4, s1],
+         [T1, T2, T3, T4, T1],
+         'b-', linewidth=2)
+
+# pontos
+plt.plot([s1, s2, s3, s4],
+         [T1, T2, T3, T4],
+         'or', markersize=8)
+
+# labels dos pontos
+plt.text(s1 + 0.05, T1 + 30, "1", fontsize=12)
+plt.text(s2, T2 - 20, " 2", fontsize=12)
+plt.text(s3, T3, " 3", fontsize=12)
+plt.text(s4, T4, " 4", fontsize=12)
+
+# ============================
+# ANOTAÇÕES COM LATEX
+# ============================
+
+# Caldeira 2→3
+plt.annotate(r"$\dot{Q}_{in}$",
+             xy=((s2+s3)/2, (T2+T3)/2),
+             xytext=(30, 20),
+             textcoords='offset points',
+             fontsize=16, color='red',
+             arrowprops=dict(arrowstyle="->", color='red'))
+
+# Turbina 3→4
+plt.annotate(r"$\dot{W}_{t}$",
+             xy=((s3+s4)/2, (T3+T4)/2),
+             xytext=(40, -40),
+             textcoords='offset points',
+             fontsize=16, color='blue',
+             arrowprops=dict(arrowstyle="->", color='blue'))
+
+# Condensador 4→1
+plt.annotate(r"$\dot{Q}_{out}$",
+             xy=((s4+s1)/2, (T4+T1)/2),
+             xytext=(-80, -40),
+             textcoords='offset points',
+             fontsize=16, color='green',
+             arrowprops=dict(arrowstyle="->", color='green'))
+
+# Bomba 1→2
+plt.annotate(r"$\dot{W}_{b}$",
+             xy=((s1+s2)/2, (T1+T2)/2),
+             xytext=(-80, 20),
+             textcoords='offset points',
+             fontsize=16, color='purple',
+             arrowprops=dict(arrowstyle="->", color='purple'))
+
+# textos das regiões
+plt.text(s3+2, T3-25, r"Superaquecido", fontsize=12)
+plt.text(s1-0.25, T1-35, r"Líquido comprimido", fontsize=12)
+
+plt.xlabel("Entropia (kJ/kg·K)", fontsize=14)
+plt.ylabel("Temperatura (K)", fontsize=14 )
+#plt.title("Diagrama T–s do Ciclo Rankine")
+plt.grid(True)
+plt.tight_layout()
+plt.show()
